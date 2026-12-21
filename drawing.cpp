@@ -91,3 +91,85 @@ float* carColor(int i) {
             return greyColor;
     }
 }
+
+// ============================================================
+// Draw Traffic Cars
+// ============================================================
+
+void drawCars() {
+
+    for (int i = 0; i < carCount; i++) {
+
+        int x = cellX(carCol[i]);
+        int y = cellY(carRow[i]);
+
+        DrawRectangle(x + 4, y + 10, 32, 18, carColor(i));
+
+        DrawCircle(x + 11, y + 9, 5, blackColor);
+
+        DrawCircle(x + 29, y + 9, 5, blackColor);
+    }
+}
+
+// ============================================================
+// Draw Destination
+// ============================================================
+
+void drawDestination() {
+
+    if (hasPassenger)
+        DrawSquare(cellX(destCol), cellY(destRow),
+                   CELL, greenColor);
+}
+
+// ============================================================
+// Draw Obstacles
+// ============================================================
+
+void drawObstacles() {
+
+    for (int i = 0; i < obstacleCount; i++) {
+
+        int x = cellX(obsCol[i]);
+        int y = cellY(obsRow[i]);
+
+        if (obsType[i] == 0) {
+
+            DrawSquare(x + 17, y + 4, 6, brownColor);
+
+            DrawCircle(x + 20, y + 24, 12, treeGreenColor);
+        }
+
+        else {
+
+            DrawSquare(x + 6, y + 6, CELL - 12, boxColor);
+        }
+    }
+}
+
+// ============================================================
+// Draw Passengers
+// ============================================================
+
+void drawPassengers() {
+
+    for (int i = 0; i < passengerCount; i++) {
+
+        int x = cellX(passCol[i]);
+        int y = cellY(passRow[i]);
+
+        DrawCircle(x + 20, y + 31, 5, blackColor);
+
+        DrawLine(x + 20, y + 26, x + 20, y + 13,
+                 2, blackColor);
+
+        DrawLine(x + 12, y + 21, x + 28, y + 21,
+                 2, blackColor);
+
+        DrawLine(x + 20, y + 13, x + 13, y + 5,
+                 2, blackColor);
+
+        DrawLine(x + 20, y + 13, x + 27, y + 5,
+                 2, blackColor);
+    }
+}
