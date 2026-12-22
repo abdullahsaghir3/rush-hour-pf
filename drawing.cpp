@@ -173,3 +173,73 @@ void drawPassengers() {
                  2, blackColor);
     }
 }
+// ============================================================
+// Draw Game Over Screen
+// ============================================================
+
+void drawEndScreen() {
+
+    DrawRectangle(210, 300, 400, 220, panelColor);
+
+    DrawString(300, 470, "GAME OVER", colors[WHITE]);
+
+    DrawString(260, 420,
+               "Final score: " + Num2Str(score),
+               colors[WHITE]);
+
+    if (score >= 100)
+        DrawString(300, 370, "YOU WIN!", colors[WHITE]);
+
+    else
+        DrawString(300, 370, "YOU LOSE", colors[WHITE]);
+
+    DrawString(260, 325,
+               "M = menu   Esc = exit",
+               colors[WHITE]);
+}
+
+// ============================================================
+// Draw Main Menu
+// ============================================================
+
+void drawMenuScreen() {
+
+    DrawString(400, 650, "RUSH HOUR", colors[WHITE]);
+
+    DrawString(350, 520, "1 - Play game", colors[WHITE]);
+
+    DrawString(350, 470, "2 - Leaderboard", colors[WHITE]);
+
+    DrawString(350, 420, "Esc - Exit", colors[WHITE]);
+}
+
+// ============================================================
+// Draw Leaderboard
+// ============================================================
+
+void drawLeaderboardScreen() {
+
+    DrawString(380, 650, "LEADERBOARD", colors[WHITE]);
+
+    if (hsCount == 0) {
+
+        DrawString(350, 550, "No scores yet", colors[WHITE]);
+    }
+
+    else {
+
+        for (int i = 0; i < hsCount; i++) {
+
+            DrawString(
+                300,
+                570 - i * 50,
+                Num2Str(i + 1) + ".  " +
+                hsNames[i] + "   " +
+                Num2Str(hsScores[i]),
+                colors[WHITE]
+            );
+        }
+    }
+
+    DrawString(350, 150, "Press M for menu", colors[WHITE]);
+}
