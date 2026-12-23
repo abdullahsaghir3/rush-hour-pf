@@ -243,3 +243,156 @@ void drawLeaderboardScreen() {
 
     DrawString(350, 150, "Press M for menu", colors[WHITE]);
 }
+
+// ============================================================
+// Draw Taxi Selection Screen
+// ============================================================
+
+void drawTaxiScreen() {
+
+    DrawString(360, 650, "Choose your taxi", colors[WHITE]);
+
+    DrawSquare(300, 555, 30, yellowColor);
+
+    DrawString(350, 560,
+               "Y - Yellow taxi (fast)",
+               colors[WHITE]);
+
+    DrawSquare(300, 505, 30, redColor);
+
+    DrawString(350, 510,
+               "R - Red taxi (slower)",
+               colors[WHITE]);
+
+    DrawString(350, 460, "A - Random taxi", colors[WHITE]);
+}
+
+// ============================================================
+// Draw Name Entry Screen
+// ============================================================
+
+void drawNameScreen() {
+
+    DrawString(370, 650, "Enter your name", colors[WHITE]);
+
+    DrawString(370, 560, playerName + "_", colors[WHITE]);
+
+    DrawString(
+        230,
+        450,
+        "Type letters, Backspace to delete, Enter to start",
+        colors[WHITE]
+    );
+}
+
+// ============================================================
+// Draw Main Game
+// ============================================================
+
+void drawGame() {
+
+    drawBoard();
+
+    drawDestination();
+
+    drawObstacles();
+
+    drawCars();
+
+    drawPassengers();
+
+    drawTaxi();
+
+    // HUD background
+    DrawRectangle(820, 500, 190, 310, panelColor);
+
+    // Score
+    DrawString(835, 775,
+               "SCORE: " + Num2Str(score),
+               colors[WHITE]);
+
+    // Main game timer
+    DrawString(835, 735, "GAME TIME", colors[WHITE]);
+
+    DrawString(835, 705, timeText(), colors[WHITE]);
+
+    // Passenger delivery timer
+    if (hasPassenger) {
+
+        DrawString(835, 665, "DELIVERY TIME", colors[WHITE]);
+
+        DrawString(
+            835,
+            635,
+            Num2Str(deliverySecondsLeft()) + " seconds",
+            colors[WHITE]
+        );
+    }
+    else {
+
+        DrawString(835, 665, "Searching for passenger",
+                   colors[WHITE]);
+    }
+
+    // Traffic information
+    DrawString(835, 595,
+               "Cars: " + Num2Str(carCount),
+               colors[WHITE]);
+
+    DrawString(835, 555,
+               "Deliveries: " + Num2Str(deliveries),
+               colors[WHITE]);
+
+    // Controls
+    DrawString(835, 455, "CONTROLS", colors[WHITE]);
+
+    DrawString(835, 420, "P = Pause", colors[WHITE]);
+
+    DrawString(835, 385, "R = Resume", colors[WHITE]);
+
+    DrawString(835, 350, "Arrows = Move", colors[WHITE]);
+
+    DrawString(835, 315, "Space = Pickup/Drop", colors[WHITE]);
+
+    // Pause message
+    if (isPaused && !gameOver) {
+
+        DrawRectangle(280, 340, 280, 120, panelColor);
+
+        DrawString(365, 410, "GAME PAUSED", colors[WHITE]);
+
+        DrawString(325, 370, "Press R to resume", colors[WHITE]);
+    }
+
+    // Game over message
+    if (gameOver)
+        drawEndScreen();
+}
+
+// ============================================================
+// GameDisplay
+// ============================================================
+
+void GameDisplay() {
+
+    glClearColor(0.25, 0.25, 0.25, 1.0);
+
+    glClear(GL_COLOR_BUFFER_BIT);
+
+    if (screen == SCREEN_MENU)
+        drawMenuScreen();
+
+    else if (screen == SCREEN_LEADERBOARD)
+        drawLeaderboardScreen();
+
+    else if (screen == SCREEN_TAXI)
+        drawTaxiScreen();
+
+    else if (screen == SCREEN_NAME)
+        drawNameScreen();
+
+    else
+        drawGame();
+
+    glutSwapBuffers();
+}
