@@ -282,3 +282,149 @@ void placeObstacles() {
         obstacleCount++;
     }
 }
+void placePassengers() {
+    int target = GetRandInRange(3, 6);
+    passengerCount = 0;
+    for (int i = 0; i < target; i++) {
+        int r, c;
+        do {
+            r = GetRandInRange(0, ROWS);
+            c = GetRandInRange(0, COLS);
+        } while (!isCellFree(r, c));
+
+        passRow[passengerCount] = r;
+        passCol[passengerCount] = c;
+        passengerCount++;
+    }
+}
+
+void addCar() {
+    if (carCount >= MAX_CARS) return;
+    int r, c;
+    do {
+        r = GetRandInRange(0, ROWS);
+        c = GetRandInRange(0, COLS);
+    } while (!isCellFree(r, c));
+
+    carRow[carCount] = r;
+    carCol[carCount] = c;
+    carDir[carCount] = GetRandInRange(0, 4);
+    carCount++;
+}
+
+bool carCanEnter(int r, int c) {
+    if (r < 0 || r >= ROWS || c < 0 || c >= COLS) return false;
+    if (board[r][c] == 1)             return false;
+    if (obstacleAt(r, c) != -1)       return false;
+    if (carAt(r, c) != -1)            return false;
+    if (r == taxiRow && c == taxiCol) return false;
+    return true;
+}
+
+void moveCars() {
+    for (int i = 0; i < carCount; i++) {
+        for (int attempt = 0; attempt < 10; attempt++) {
+            int newR = carRow[i] + DR[carDir[i]];
+            int newC = carCol[i] + DC[carDir[i]];
+
+            if (carCanEnter(newR, newC)) {
+                carRow[i] = newR;
+                carCol[i] = newC;
+                break;
+            }
+            carDir[i] = GetRandInRange(0, 4);
+        }
+    }
+}
+
+// ============================================================
+//  PASSENGER PICKUP & DROP-OFF
+// ============================================================
+
+void addPassenger() {
+    if (passengerCount >= MAX_PASSENGERS) return;
+    int r, c;
+    do {
+        r = GetRandInRange(0, ROWS);
+        c = GetRandInRange(0, COLS);
+    } while (!isCellFree(r, c));
+
+    passRow[passengerCount] = r;
+    passCol[passengerCount] = c;
+    passengerCount++;
+}
+
+void removePassenger(int i) {
+    if (i < 0 || i >= passengerCount) return;
+    passRow[i] = passRow[passengerCount - 1];
+    passCol[i] = passCol[passengerCount - 1];
+    passengerCount--;
+}
+
+void pickDestination(int pickRow, int pickCol) {
+    int r, c;
+    do {
+        r = GetRandInRange(0, ROWS);
+        c = GetRandInRange(0, COLS);
+    } while (board[r][c] == 1
+             || obstacleAt(r, c) != -1
+             || passengerAt(r, c) != -1
+             || (r == pickRow && c == pickCol)
+             || carAt(r, c) != -1
+             || (r == taxiRow && c == taxiCol));
+    destRow = r;
+    destCol = c;
+}
+
+void tryPickup() {
+    int dr[4] = {-1, 1, 0, 0};
+    int dc[4] = {0, 0, -1, 1};
+
+    for (int k = 0; k < 4; k++) {
+        int r = taxiRow + dr[k];
+        int c = taxiCol + dc[k];
+        if (r < 0 || r >= ROWS || c < 0 || c >= COLS) continue;
+
+        int i = passengerAt(r, c);
+        if (i != -1) {
+            removePassenger(i);
+            hasPassenger = true;
+            pickDestination(r, c);
+            addPassenger();
+            return;
+        }
+    }
+}
+
+void tryDrop() {
+    if (taxiRow == destRow && taxiCol == destCol) {
+        score += 10;
+        deliveries++;
+
+        if (deliveries % 2 == 0) {
+            addCar();
+            if (carMoveEvery > 2) carMoveEvery--;
+        }
+
+        hasPassenger = false;
+    }
+}
+
+// ============================================================
+//  TIMER & MATCH LIFECYCLE
+// ============================================================
+
+int secondsLeft() {
+    int elapsed = (glutGet(GLUT_ELAPSED_TIME) - gameStartTime) / 1000;
+    int left = GAME_LENGTH - elapsed;
+    return left < 0 ? 0 : left;
+}
+
+string timeText() {
+    int t = secondsLeft();
+    int minutes = t / 60;
+    int seconds = t % 60;
+    string sec = Num2Str(seconds);
+    if (seconds < 10) sec = "0" + sec;
+    return Num2Str(minutes) + ":" + sec;
+}
