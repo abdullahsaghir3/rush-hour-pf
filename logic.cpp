@@ -136,3 +136,149 @@ void freeMemory() {
     passRow = NULL;
     passCol = NULL;
 }
+ // ============================================================
+//  ENTITY & DIRECTION QUERIES
+// ============================================================
+
+int obstacleAt(int r, int c) {
+    for (int i = 0; i < obstacleCount; i++)
+        if (obsRow[i] == r && obsCol[i] == c)
+            return i;
+    return -1;
+}
+
+int passengerAt(int r, int c) {
+    for (int i = 0; i < passengerCount; i++)
+        if (passRow[i] == r && passCol[i] == c)
+            return i;
+    return -1;
+}
+
+int carAt(int r, int c) {
+    for (int i = 0; i < carCount; i++)
+        if (carRow[i] == r && carCol[i] == c)
+            return i;
+    return -1;
+}
+
+// Maps (dRow, dCol) to direction: 0=up, 1=down, 2=left, 3=right
+int dirOf(int dRow, int dCol) {
+    if (dRow == -1) return 0;
+    if (dRow == 1)  return 1;
+    if (dCol == -1) return 2;
+    return 3;
+}
+
+// True if a car is beside (r, c) on the perpendicular axis moving the same way
+bool carBeside(int r, int c, int dRow, int dCol) {
+    int d = dirOf(dRow, dCol);
+    int a, b;
+
+    if (dRow != 0) {
+        a = carAt(r, c - 1);
+        b = carAt(r, c + 1);
+    } else {
+        a = carAt(r - 1, c);
+        b = carAt(r + 1, c);
+    }
+
+    if (a != -1 && carDir[a] == d) return true;
+    if (b != -1 && carDir[b] == d) return true;
+    return false;
+}
+
+// ============================================================
+//  MOVEMENT & COLLISIONS
+// ============================================================
+
+void moveDemoCar() {
+    if (movingLeft) {
+        carX -= 10;
+        if (carX < 100) movingLeft = false;
+    } else {
+        carX += 10;
+        if (carX > 900) movingLeft = true;
+    }
+}
+
+void moveTaxi(int dRow, int dCol) {
+    if (screen != SCREEN_PLAY || gameOver) return;
+
+    int now = glutGet(GLUT_ELAPSED_TIME);
+    int delay = taxiIsYellow ? 100 : 200;
+    if (now - lastTaxiMove < delay) return;
+    lastTaxiMove = now;
+
+    int newRow = taxiRow + dRow;
+    int newCol = taxiCol + dCol;
+
+    if (newRow < 0 || newRow >= ROWS || newCol < 0 || newCol >= COLS)
+        return;
+    if (board[newRow][newCol] == 1)
+        return;
+
+    if (passengerAt(newRow, newCol) != -1) {
+        if (!justCollided) score -= 5;
+        justCollided = true;
+        return;
+    }
+
+    if (obstacleAt(newRow, newCol) != -1) {
+        if (!justCollided)
+            score -= taxiIsYellow ? 4 : 2;
+        justCollided = true;
+        return;
+    }
+
+    if (carAt(newRow, newCol) != -1) {
+        if (!justCollided)
+            score -= taxiIsYellow ? 2 : 3;
+        justCollided = true;
+        return;
+    }
+
+    bool besideBefore = carBeside(taxiRow, taxiCol, dRow, dCol);
+
+    taxiRow = newRow;
+    taxiCol = newCol;
+    justCollided = false;
+
+    if (!besideBefore && carBeside(taxiRow, taxiCol, dRow, dCol))
+        score += 1;
+}
+
+bool isCellFree(int r, int c) {
+    if (r < 0 || r >= ROWS || c < 0 || c >= COLS) return false;
+    if (board[r][c] == 1) return false;
+    if (r == taxiRow && c == taxiCol) return false;
+
+    for (int i = 0; i < obstacleCount; i++)
+        if (obsRow[i] == r && obsCol[i] == c) return false;
+
+    for (int i = 0; i < passengerCount; i++)
+        if (passRow[i] == r && passCol[i] == c) return false;
+
+    if (hasPassenger && r == destRow && c == destCol) return false;
+    if (carAt(r, c) != -1) return false;
+    return true;
+}
+
+// ============================================================
+//  SPAWNING & TRAFFIC AI
+// ============================================================
+
+void placeObstacles() {
+    obstacleCount = 0;
+    for (int i = 0; i < NUM_OBSTACLES; i++) {
+        int r, c;
+        do {
+            r = GetRandInRange(0, ROWS);
+            c = GetRandInRange(0, COLS);
+        } while (!isCellFree(r, c));
+
+        obsRow[obstacleCount]  = r;
+        obsCol[obstacleCount]  = c;
+        obsType[obstacleCount] = i % 2;
+        obstacleCount++;
+    }
+}
