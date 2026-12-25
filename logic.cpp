@@ -428,3 +428,154 @@ string timeText() {
     if (seconds < 10) sec = "0" + sec;
     return Num2Str(minutes) + ":" + sec;
 }
+void startGame() {
+    score = 0;
+    deliveries = 0;
+    gameOver = false;
+    hasPassenger = false;
+    justCollided = false;
+    carMoveEvery = 6;
+    tickCount = 0;
+    lastTaxiMove = 0;
+
+    taxiRow = 0;
+    taxiCol = 0;
+
+    carCount = 0;
+    obstacleCount = 0;
+    passengerCount = 0;
+
+    placeObstacles();
+    placePassengers();
+    for (int i = 0; i < INITIAL_CARS; i++) addCar();
+
+    gameStartTime = glutGet(GLUT_ELAPSED_TIME);
+    screen = SCREEN_PLAY;
+}
+
+// ============================================================
+//  LEADERBOARD FILE I/O
+// ============================================================
+
+void loadHighScores() {
+    hsCount = 0;
+    ifstream file("highscores.txt");
+    if (!file) return;
+
+    while (hsCount < MAX_HS && file >> hsNames[hsCount] >> hsScores[hsCount])
+        hsCount++;
+
+    file.close();
+}
+
+void saveHighScores() {
+    ofstream file("highscores.txt");
+    if (!file) {
+        cout << "Could not write highscores.txt" << endl;
+        return;
+    }
+
+    for (int i = 0; i < hsCount; i++)
+        file << hsNames[i] << " " << hsScores[i] << endl;
+
+    file.close();
+}
+
+void sortHighScores() {
+    for (int i = 0; i < hsCount - 1; i++) {
+        for (int j = 0; j < hsCount - 1 - i; j++) {
+            if (hsScores[j] < hsScores[j + 1]) {
+                int tempScore = hsScores[j];
+                hsScores[j] = hsScores[j + 1];
+                hsScores[j + 1] = tempScore;
+
+                string tempName = hsNames[j];
+                hsNames[j] = hsNames[j + 1];
+                hsNames[j + 1] = tempName;
+            }
+        }
+    }
+}
+
+void updateHighScores() {
+    if (hsCount < MAX_HS) {
+        hsNames[hsCount] = playerName;
+        hsScores[hsCount] = score;
+        hsCount++;
+    }
+    else if (score > hsScores[MAX_HS - 1]) {
+        hsNames[MAX_HS - 1] = playerName;
+        hsScores[MAX_HS - 1] = score;
+    }
+    else {
+        return;
+    }
+
+    sortHighScores();
+    saveHighScores();
+}
+
+// ============================================================
+//  INPUT CALLBACKS
+// ============================================================
+
+void NonPrintableKeys(int key, int x, int y) {
+    if (key == GLUT_KEY_LEFT)       moveTaxi(0, -1);
+    else if (key == GLUT_KEY_RIGHT) moveTaxi(0, 1);
+    else if (key == GLUT_KEY_UP)    moveTaxi(-1, 0);
+    else if (key == GLUT_KEY_DOWN)  moveTaxi(1, 0);
+
+    glutPostRedisplay();
+}
+
+void PrintableKeys(unsigned char key, int x, int y) {
+    if (key == 27) {
+        freeMemory();
+        exit(0);
+    }
+    if (screen == SCREEN_MENU) {
+        if (key == '1')      screen = SCREEN_TAXI;
+        else if (key == '2') screen = SCREEN_LEADERBOARD;
+    }
+    else if (screen == SCREEN_LEADERBOARD) {
+        if (key == 'm' || key == 'M') screen = SCREEN_MENU;
+    }
+    else if (screen == SCREEN_TAXI) {
+        if (key == 'y' || key == 'Y') {
+            taxiIsYellow = true;
+            screen = SCREEN_NAME;
+        }
+        else if (key == 'r' || key == 'R') {
+            taxiIsYellow = false;
+            screen = SCREEN_NAME;
+        }
+        else if (key == 'a' || key == 'A') {
+            taxiIsYellow = (GetRandInRange(0, 2) == 0);
+            screen = SCREEN_NAME;
+        }
+    }
+    else if (screen == SCREEN_NAME) {
+        if (key == 13) {
+            if (playerName.size() > 0) startGame();
+        }
+        else if (key == 8) {
+            if (playerName.size() > 0)
+                playerName.erase(playerName.size() - 1, 1);
+        }
+        else if (key > 32 && key <= 126 && playerName.size() < 12) {
+            playerName += key;
+        }
+    }
+    else if (screen == SCREEN_PLAY) {
+        if (key == ' ' && !gameOver) {
+            if (hasPassenger) tryDrop();
+            else              tryPickup();
+        }
+        if (gameOver && (key == 'm' || key == 'M')) {
+            playerName = "";
+            screen = SCREEN_MENU;
+        }
+    }
+
+    glutPostRedisplay();
+}
